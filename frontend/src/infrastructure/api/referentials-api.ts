@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import type { ReferentialCatalogSnapshot } from '../../domain/referentials/referential-catalog';
 import { getFrontendRuntimeConfig } from '../config/env';
 
@@ -13,7 +14,7 @@ export async function fetchReferentialCatalog(
   accessToken: string,
 ): Promise<ReferentialCatalogSnapshot> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/referentials`, {
+  const response = await apiFetch(`${apiUrl}/referentials`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -71,7 +72,7 @@ async function sendAdminReferentialMutation(
   const path = id
     ? `${apiUrl}/admin/referentials/${kind}/${id}`
     : `${apiUrl}/admin/referentials/${kind}`;
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     method,
     headers: {
       Accept: 'application/json',

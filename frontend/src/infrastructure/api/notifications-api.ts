@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import { getFrontendRuntimeConfig } from '../config/env';
 
 export type NotificationSnapshot = {
@@ -62,7 +63,7 @@ export async function fetchNotifications(
   accessToken: string,
 ): Promise<NotificationSnapshot[]> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/notifications`, {
+  const response = await apiFetch(`${apiUrl}/notifications`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -83,7 +84,7 @@ export async function fetchNotificationPreferences(
   accessToken: string,
 ): Promise<NotificationPreferences> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/notifications/preferences`, {
+  const response = await apiFetch(`${apiUrl}/notifications/preferences`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -109,7 +110,7 @@ export async function updateNotificationPreference(
   enabled: boolean,
 ): Promise<NotificationPreferences> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiUrl}/notifications/preferences/${encodeURIComponent(preferenceKey)}`,
     {
       method: 'PATCH',
@@ -156,7 +157,7 @@ export async function deleteNotification(
   notificationId: string,
 ): Promise<void> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiUrl}/notifications/${encodeURIComponent(notificationId)}`,
     {
       method: 'DELETE',
@@ -178,7 +179,7 @@ export async function deleteAllNotifications(
   accessToken: string,
 ): Promise<void> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/notifications`, {
+  const response = await apiFetch(`${apiUrl}/notifications`, {
     method: 'DELETE',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -198,7 +199,7 @@ async function patchNotification(
   path: string,
 ): Promise<void> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await apiFetch(`${apiUrl}${path}`, {
     method: 'PATCH',
     headers: {
       Authorization: `Bearer ${accessToken}`,

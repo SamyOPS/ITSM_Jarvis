@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import type {
   PlanningTask,
   SavePlanningTaskPayload,
@@ -50,7 +51,7 @@ async function requestPlanning<T>(
   init?: RequestInit,
 ): Promise<T> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await apiFetch(`${apiUrl}${path}`, {
     ...init,
     headers: {
       Accept: 'application/json',

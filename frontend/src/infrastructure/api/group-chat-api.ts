@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import { getFrontendRuntimeConfig } from '../config/env';
 
 export type GroupChatMessageSnapshot = {
@@ -13,7 +14,7 @@ export async function fetchGroupChatMessages(
   groupId: string,
 ): Promise<GroupChatMessageSnapshot[]> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiUrl}/groups/${encodeURIComponent(groupId)}/chat/messages`,
     {
       headers: {
@@ -41,7 +42,7 @@ export async function createGroupChatMessage(
   body: string,
 ): Promise<GroupChatMessageSnapshot> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(
+  const response = await apiFetch(
     `${apiUrl}/groups/${encodeURIComponent(groupId)}/chat/messages`,
     {
       method: 'POST',

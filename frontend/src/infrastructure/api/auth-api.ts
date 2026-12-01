@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import type { AdminUserSummary } from '../../domain/auth/admin-user-summary';
 import type { AuthenticatedUser } from '../../domain/auth/authenticated-user';
 import type { ProtectedApiResult } from '../../domain/auth/protected-api-result';
@@ -12,7 +13,7 @@ export const PROFILE_PHOTO_BUCKET_ID = 'profile-photos';
 
 export async function fetchAuthSetup(): Promise<AuthSetupSnapshot> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/setup`, {
+  const response = await apiFetch(`${apiUrl}/auth/setup`, {
     headers: {
       Accept: 'application/json',
     },
@@ -65,7 +66,7 @@ export async function refreshAuthSession(
 export async function requestPasswordReset(email: string): Promise<void> {
   const supabaseConfig = getFrontendSupabaseConfig();
   const redirectTo = `${window.location.origin}/auth/reset-password`;
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/auth/v1/recover?redirect_to=${encodeURIComponent(
       redirectTo,
     )}`,
@@ -100,7 +101,7 @@ export async function updateCurrentUserPassword(
   password: string,
 ): Promise<void> {
   const supabaseConfig = getFrontendSupabaseConfig();
-  const response = await fetch(`${supabaseConfig.url}/auth/v1/user`, {
+  const response = await apiFetch(`${supabaseConfig.url}/auth/v1/user`, {
     method: 'PUT',
     headers: {
       apikey: supabaseConfig.anonKey,
@@ -123,7 +124,7 @@ export async function fetchCurrentUser(
   accessToken: string,
 ): Promise<AuthenticatedUser> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/me`, {
+  const response = await apiFetch(`${apiUrl}/auth/me`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -157,7 +158,7 @@ export async function fetchAdminUsers(
   accessToken: string,
 ): Promise<AdminUserSummary[]> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/admin/users`, {
+  const response = await apiFetch(`${apiUrl}/auth/admin/users`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -228,7 +229,7 @@ export async function createAdminUser(
   payload: CreateAdminUserPayload,
 ): Promise<AdminUserSummary> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/admin/users`, {
+  const response = await apiFetch(`${apiUrl}/auth/admin/users`, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
@@ -253,7 +254,7 @@ export async function registerRequester(
   payload: RegisterRequesterPayload,
 ): Promise<AdminUserSummary> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/register`, {
+  const response = await apiFetch(`${apiUrl}/auth/register`, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
@@ -279,7 +280,7 @@ export async function updateAdminUser(
   payload: UpdateAdminUserPayload,
 ): Promise<AdminUserSummary> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/admin/users/${userId}`, {
+  const response = await apiFetch(`${apiUrl}/auth/admin/users/${userId}`, {
     method: 'PATCH',
     headers: {
       Accept: 'application/json',
@@ -307,7 +308,7 @@ export async function uploadProfilePhotoBinary(
 ): Promise<string> {
   const supabaseConfig = getFrontendSupabaseConfig();
   const encodedPath = encodeStoragePath(storagePath);
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/storage/v1/object/${PROFILE_PHOTO_BUCKET_ID}/${encodedPath}`,
     {
       method: 'POST',
@@ -341,7 +342,7 @@ export async function deleteProfilePhotoBinary(
   }
 
   const supabaseConfig = getFrontendSupabaseConfig();
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/storage/v1/object/${PROFILE_PHOTO_BUCKET_ID}`,
     {
       method: 'DELETE',
@@ -368,7 +369,7 @@ export async function updateProfilePhoto(
   payload: UpdateProfilePhotoPayload,
 ): Promise<AdminUserSummary> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/me/profile-photo`, {
+  const response = await apiFetch(`${apiUrl}/auth/me/profile-photo`, {
     method: 'PATCH',
     headers: {
       Accept: 'application/json',
@@ -393,7 +394,7 @@ export async function deleteProfilePhoto(
   accessToken: string,
 ): Promise<AdminUserSummary> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/me/profile-photo`, {
+  const response = await apiFetch(`${apiUrl}/auth/me/profile-photo`, {
     method: 'DELETE',
     headers: {
       Accept: 'application/json',
@@ -419,15 +420,18 @@ export async function updateAdminUserStatus(
   isActive: boolean,
 ): Promise<AdminUserSummary> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/admin/users/${userId}/status`, {
-    method: 'PATCH',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
+  const response = await apiFetch(
+    `${apiUrl}/auth/admin/users/${userId}/status`,
+    {
+      method: 'PATCH',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ isActive }),
     },
-    body: JSON.stringify({ isActive }),
-  });
+  );
 
   if (!response.ok) {
     const message = await response.text();
@@ -447,15 +451,18 @@ export async function updateAdminUserGroups(
   groupIds: string[],
 ): Promise<AdminUserSummary> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/admin/users/${userId}/groups`, {
-    method: 'PATCH',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
+  const response = await apiFetch(
+    `${apiUrl}/auth/admin/users/${userId}/groups`,
+    {
+      method: 'PATCH',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ groupIds }),
     },
-    body: JSON.stringify({ groupIds }),
-  });
+  );
 
   if (!response.ok) {
     const message = await response.text();
@@ -474,7 +481,7 @@ export async function deleteAdminUser(
   userId: string,
 ): Promise<void> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/admin/users/${userId}`, {
+  const response = await apiFetch(`${apiUrl}/auth/admin/users/${userId}`, {
     method: 'DELETE',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -494,7 +501,7 @@ export async function fetchUserLicense(
   accessToken: string,
 ): Promise<UserLicenseSnapshot> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/admin/license`, {
+  const response = await apiFetch(`${apiUrl}/auth/admin/license`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -517,7 +524,7 @@ export async function updateUserLicense(
   maxBillableUsers: number | null,
 ): Promise<UserLicenseSnapshot> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/admin/license`, {
+  const response = await apiFetch(`${apiUrl}/auth/admin/license`, {
     method: 'PATCH',
     headers: {
       Accept: 'application/json',
@@ -542,7 +549,7 @@ export async function fetchUserDirectory(
   accessToken: string,
 ): Promise<AdminUserSummary[]> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}/auth/users`, {
+  const response = await apiFetch(`${apiUrl}/auth/users`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -565,7 +572,7 @@ async function fetchProtectedArea(
   accessToken: string,
 ): Promise<ProtectedApiResult> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await apiFetch(`${apiUrl}${path}`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
@@ -605,14 +612,17 @@ function fetchSupabaseToken(
 ): Promise<Response> {
   const supabaseConfig = getFrontendSupabaseConfig();
 
-  return fetch(`${supabaseConfig.url}/auth/v1/token?grant_type=${grantType}`, {
-    method: 'POST',
-    headers: {
-      apikey: supabaseConfig.anonKey,
-      'Content-Type': 'application/json',
+  return apiFetch(
+    `${supabaseConfig.url}/auth/v1/token?grant_type=${grantType}`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: supabaseConfig.anonKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
     },
-    body: JSON.stringify(payload),
-  });
+  );
 }
 
 async function readApiErrorMessage(

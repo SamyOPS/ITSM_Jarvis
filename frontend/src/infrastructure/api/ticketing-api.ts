@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import type { CreatedIncidentSnapshot } from '../../domain/ticketing/created-incident';
 import type { CreatedRequestSnapshot } from '../../domain/ticketing/created-request';
 import type { TicketAttachmentSnapshot } from '../../domain/ticketing/ticket-attachment';
@@ -288,7 +289,7 @@ export async function uploadTicketAttachmentBinary(
 ): Promise<void> {
   const supabaseConfig = getFrontendSupabaseConfig();
   const encodedPath = encodeStoragePath(storagePath);
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/storage/v1/object/${bucketId}/${encodedPath}`,
     {
       method: 'POST',
@@ -318,7 +319,7 @@ export async function downloadTicketAttachmentBinary(
 ): Promise<Blob> {
   const supabaseConfig = getFrontendSupabaseConfig();
   const encodedPath = encodeStoragePath(storagePath);
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/storage/v1/object/authenticated/${bucketId}/${encodedPath}`,
     {
       headers: {
@@ -346,7 +347,7 @@ export async function deleteTicketAttachmentBinary(
 ): Promise<void> {
   const supabaseConfig = getFrontendSupabaseConfig();
   const encodedPath = encodeStoragePath(storagePath);
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/storage/v1/object/${bucketId}/${encodedPath}`,
     {
       method: 'DELETE',

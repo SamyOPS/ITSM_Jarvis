@@ -9,3 +9,15 @@
 @import './styles/50-knowledge.css';
 @import './styles/60-sidebar-refactor.css';
 @import './styles/70-preferences.css';
+.demo-banner {
+  align-items: center;
+  background: #e8f3ff;
+  border-radius: 0.75rem;
+  color: #173a5e;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+}

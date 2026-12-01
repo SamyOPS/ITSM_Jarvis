@@ -5,6 +5,7 @@ import { navigateTo } from '../../infrastructure/routing/browser-router';
 type LoginPageProps = {
   errorMessage: string | null;
   isBusy: boolean;
+  onDemo: () => void;
   onPasswordResetRequest: (email: string) => Promise<void>;
   onSubmit: (email: string, password: string) => Promise<void>;
 };
@@ -12,6 +13,7 @@ type LoginPageProps = {
 export function LoginPage({
   errorMessage,
   isBusy,
+  onDemo,
   onPasswordResetRequest,
   onSubmit,
 }: LoginPageProps) {
@@ -167,6 +169,15 @@ export function LoginPage({
             <p className="ticket-form-error">{errorMessage}</p>
           ) : null}
         </form>
+
+        <button
+          className="secondary-button"
+          disabled={isBusy}
+          onClick={onDemo}
+          type="button"
+        >
+          Essayer la démo sans compte
+        </button>
 
         <button
           className="login-forgot-button"

@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import type {
   CreateKnowledgeArticlePayload,
   KnowledgeArticle,
@@ -133,7 +134,7 @@ export async function uploadKnowledgeArticleAttachmentBinary(
 ): Promise<void> {
   const supabaseConfig = getFrontendSupabaseConfig();
   const encodedPath = encodeStoragePath(storagePath);
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/storage/v1/object/${bucketId}/${encodedPath}`,
     {
       method: 'POST',
@@ -163,7 +164,7 @@ export async function downloadKnowledgeArticleAttachmentBinary(
 ): Promise<Blob> {
   const supabaseConfig = getFrontendSupabaseConfig();
   const encodedPath = encodeStoragePath(storagePath);
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/storage/v1/object/authenticated/${bucketId}/${encodedPath}`,
     {
       headers: {
@@ -191,7 +192,7 @@ export async function deleteKnowledgeArticleAttachmentBinary(
 ): Promise<void> {
   const supabaseConfig = getFrontendSupabaseConfig();
   const encodedPath = encodeStoragePath(storagePath);
-  const response = await fetch(
+  const response = await apiFetch(
     `${supabaseConfig.url}/storage/v1/object/${bucketId}/${encodedPath}`,
     {
       method: 'DELETE',
@@ -217,7 +218,7 @@ async function requestKnowledge<T>(
   init?: RequestInit,
 ): Promise<T> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await apiFetch(`${apiUrl}${path}`, {
     ...init,
     headers: {
       Accept: 'application/json',
@@ -245,7 +246,7 @@ async function requestKnowledgeVoid(
   init?: RequestInit,
 ): Promise<void> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await apiFetch(`${apiUrl}${path}`, {
     ...init,
     headers: {
       Accept: 'application/json',
