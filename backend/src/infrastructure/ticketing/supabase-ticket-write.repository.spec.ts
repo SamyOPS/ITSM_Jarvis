@@ -38,21 +38,23 @@ describe('SupabaseTicketWriteRepository', () => {
     it('deletes the stored objects before removing the ticket rows', async () => {
       fetchMock
         .mockResolvedValue({ ok: true })
-        .mockResolvedValueOnce({ ok: true, json: async () => [attachment] })
-        .mockResolvedValueOnce({ ok: true, json: async () => [] });
+        .mockResolvedValueOnce(Response.json([attachment]))
+        .mockResolvedValueOnce(Response.json([]));
 
       await new SupabaseTicketWriteRepository().deleteTicket('ticket-1');
 
       expect(fetchMock).toHaveBeenNthCalledWith(
         3,
         'https://example.supabase.co/storage/v1/object/ticket-attachments',
-        expect.objectContaining({
+        {
           method: 'DELETE',
           body: JSON.stringify({ prefixes: [attachment.storage_path] }),
-          headers: expect.objectContaining({
+          headers: {
+            apikey: 'service-role-key',
             Authorization: 'Bearer service-role-key',
-          }),
-        }),
+            'Content-Type': 'application/json',
+          },
+        },
       );
       expect(fetchMock).toHaveBeenLastCalledWith(
         'https://example.supabase.co/rest/v1/tickets?id=eq.ticket-1',
@@ -62,8 +64,8 @@ describe('SupabaseTicketWriteRepository', () => {
 
     it('keeps the ticket and its attachment references when Storage fails', async () => {
       fetchMock
-        .mockResolvedValueOnce({ ok: true, json: async () => [attachment] })
-        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce(Response.json([attachment]))
+        .mockResolvedValueOnce(Response.json([]))
         .mockResolvedValueOnce({ ok: false, status: 503 });
 
       await expect(
@@ -74,12 +76,11 @@ describe('SupabaseTicketWriteRepository', () => {
     });
 
     it('refuses to delete an object belonging to another ticket', async () => {
-      fetchMock.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
+      fetchMock.mockResolvedValueOnce(
+        Response.json([
           { ...attachment, storage_path: 'user-1/ticket-2/capture.png' },
-        ],
-      });
+        ]),
+      );
 
       await expect(
         new SupabaseTicketWriteRepository().deleteTicket('ticket-1'),
