@@ -26,6 +26,69 @@ describe('SupabaseTicketWriteRepository', () => {
     process.env = originalEnv;
   });
 
+  describe('manual ticket deletion', () => {
+    const attachment = {
+      id: 'attachment-1',
+      bucket_id: 'ticket-attachments',
+      storage_path: 'user-1/ticket-1/capture.png',
+      ticket_id: 'ticket-1',
+      uploaded_by_user_id: 'user-1',
+    };
+
+    it('deletes the stored objects before removing the ticket rows', async () => {
+      fetchMock
+        .mockResolvedValue({ ok: true })
+        .mockResolvedValueOnce({ ok: true, json: async () => [attachment] })
+        .mockResolvedValueOnce({ ok: true, json: async () => [] });
+
+      await new SupabaseTicketWriteRepository().deleteTicket('ticket-1');
+
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        3,
+        'https://example.supabase.co/storage/v1/object/ticket-attachments',
+        expect.objectContaining({
+          method: 'DELETE',
+          body: JSON.stringify({ prefixes: [attachment.storage_path] }),
+          headers: expect.objectContaining({
+            Authorization: 'Bearer service-role-key',
+          }),
+        }),
+      );
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        'https://example.supabase.co/rest/v1/tickets?id=eq.ticket-1',
+        expect.objectContaining({ method: 'DELETE' }),
+      );
+    });
+
+    it('keeps the ticket and its attachment references when Storage fails', async () => {
+      fetchMock
+        .mockResolvedValueOnce({ ok: true, json: async () => [attachment] })
+        .mockResolvedValueOnce({ ok: true, json: async () => [] })
+        .mockResolvedValueOnce({ ok: false, status: 503 });
+
+      await expect(
+        new SupabaseTicketWriteRepository().deleteTicket('ticket-1'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    it('refuses to delete an object belonging to another ticket', async () => {
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          { ...attachment, storage_path: 'user-1/ticket-2/capture.png' },
+        ],
+      });
+
+      await expect(
+        new SupabaseTicketWriteRepository().deleteTicket('ticket-1'),
+      ).rejects.toThrow('chemin de stockage incompatible');
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('maps embedded incident rows returned as an object', async () => {
     fetchMock
       .mockResolvedValueOnce({

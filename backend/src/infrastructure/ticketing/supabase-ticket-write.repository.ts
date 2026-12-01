@@ -344,6 +344,50 @@ export class SupabaseTicketWriteRepository
   }
 
   async deleteTicket(ticketId: string): Promise<void> {
+    const storagePaths = new Set<string>();
+    let offset = 0;
+
+    while (true) {
+      const attachments = await this.listTicketAttachments(
+        { ticketId },
+        offset,
+      );
+      if (!attachments.length) break;
+
+      for (const attachment of attachments) {
+        const [ownerId, attachedTicketId, fileName, ...extra] =
+          attachment.storagePath.split('/');
+        if (
+          attachment.bucketId !== 'ticket-attachments' ||
+          ownerId !== attachment.uploadedByUserId ||
+          attachedTicketId !== ticketId ||
+          !fileName ||
+          !/^[a-zA-Z0-9._-]+$/.test(fileName) ||
+          fileName === '.' ||
+          fileName === '..' ||
+          extra.length
+        ) {
+          throw new BadRequestException(
+            'Une pièce jointe a un chemin de stockage incompatible avec la suppression du ticket.',
+          );
+        }
+        storagePaths.add(attachment.storagePath);
+      }
+
+      offset += attachments.length;
+    }
+
+    const paths = [...storagePaths];
+    for (let index = 0; index < paths.length; index += 1000) {
+      await this.deleteTicketAttachmentObjects(
+        paths.slice(index, index + 1000),
+      );
+    }
+
+    await this.deleteTicketRows(ticketId);
+  }
+
+  private async deleteTicketRows(ticketId: string): Promise<void> {
     await this.deleteTicketRelatedRows(ticketId);
     await this.send(`tickets?id=eq.${ticketId}`, 'DELETE', undefined, false);
   }
@@ -638,6 +682,7 @@ export class SupabaseTicketWriteRepository
 
   async listTicketAttachments(
     filters: ListTicketAttachmentsFilters,
+    offset?: number,
   ): Promise<TicketAttachment[]> {
     const query = new URLSearchParams({
       order: 'created_at.asc',
@@ -645,6 +690,12 @@ export class SupabaseTicketWriteRepository
         'id,ticket_id,uploaded_by_user_id,bucket_id,storage_path,file_name,mime_type,size_bytes,created_at',
       ticket_id: `eq.${filters.ticketId}`,
     });
+
+    if (offset !== undefined) {
+      query.set('order', 'id.asc');
+      query.set('limit', '1000');
+      query.set('offset', String(offset));
+    }
 
     const response = await this.send(
       `ticket_attachments?${query.toString()}`,
@@ -1009,9 +1060,44 @@ export class SupabaseTicketWriteRepository
 
   private async deleteTicketSilently(ticketId: string): Promise<void> {
     try {
-      await this.deleteTicket(ticketId);
+      await this.deleteTicketRows(ticketId);
     } catch {
       // Keep the original error, cleanup is best-effort only.
+    }
+  }
+
+  private async deleteTicketAttachmentObjects(paths: string[]): Promise<void> {
+    const { supabaseUrl, supabaseServiceRoleKey } = getBackendRuntimeConfig();
+    if (!supabaseUrl || !supabaseServiceRoleKey) {
+      throw new ServiceUnavailableException(
+        'La configuration serveur de Supabase Storage est incomplète.',
+      );
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(
+        `${supabaseUrl}/storage/v1/object/ticket-attachments`,
+        {
+          method: 'DELETE',
+          headers: {
+            apikey: supabaseServiceRoleKey,
+            Authorization: `Bearer ${supabaseServiceRoleKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ prefixes: paths }),
+        },
+      );
+    } catch {
+      throw new ServiceUnavailableException(
+        'Supabase Storage est inaccessible depuis le serveur.',
+      );
+    }
+
+    if (!response.ok) {
+      throw new ServiceUnavailableException(
+        `La suppression des pièces jointes a échoué (HTTP ${response.status}).`,
+      );
     }
   }
 
