@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import { getFrontendRuntimeConfig } from '../config/env';
 
 type TicketingRequestOptions = {
@@ -22,7 +23,7 @@ export async function ticketingJsonRequest<TResponse>(
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await apiFetch(`${apiUrl}${path}`, {
     cache: options.cache,
     method: options.method,
     headers,
@@ -55,7 +56,7 @@ export async function ticketingVoidRequest(
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await apiFetch(`${apiUrl}${path}`, {
     cache: options.cache,
     method: options.method,
     headers,
@@ -77,7 +78,7 @@ export async function ticketingMultipartRequest<TResponse>(
   body: FormData,
 ): Promise<TResponse> {
   const { apiUrl } = getFrontendRuntimeConfig();
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await apiFetch(`${apiUrl}${path}`, {
     method: 'POST',
     headers: {
       Accept: 'application/json',

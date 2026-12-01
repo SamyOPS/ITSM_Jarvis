@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch';
 import { getFrontendRuntimeConfig } from '../config/env';
 
 export type ReportingFilters = {
@@ -133,7 +134,7 @@ async function fetchReporting<T>(
   const { apiUrl } = getFrontendRuntimeConfig();
   const query = buildReportingQuery(filters);
   const suffix = query.toString() ? `?${query.toString()}` : '';
-  const response = await fetch(`${apiUrl}/reports/${endpoint}${suffix}`, {
+  const response = await apiFetch(`${apiUrl}/reports/${endpoint}${suffix}`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,

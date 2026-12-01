@@ -29,6 +29,11 @@ import { AppShell } from './app-shell';
 import { GroupsPage } from '../pages/groups-page';
 import { HomePage } from '../pages/home-page';
 import { LoginPage } from '../pages/login-page';
+import {
+  restoreDemo,
+  startDemo,
+  stopDemo,
+} from '../../infrastructure/demo/demo-api';
 import { NotFoundPage } from '../pages/not-found-page';
 import { KnowledgePage } from '../pages/knowledge-page';
 import { LicensePage } from '../pages/license-page';
@@ -40,7 +45,12 @@ import { ResetPasswordPage } from '../pages/reset-password-page';
 import { SettingsPage } from '../pages/settings-page';
 import { UsersPage } from '../pages/users-page';
 
-type SessionState = 'anonymous' | 'authenticated' | 'loading' | 'restoring';
+type SessionState =
+  | 'anonymous'
+  | 'authenticated'
+  | 'demo'
+  | 'loading'
+  | 'restoring';
 
 const accountModalPaths = new Set<string>([
   '/preferences',
@@ -52,6 +62,7 @@ type RenderPageParams = {
   authErrorMessage: string | null;
   isLoggingIn: boolean;
   onLogin: (email: string, password: string) => Promise<void>;
+  onDemo: () => void;
   onPasswordResetRequest: (email: string) => Promise<void>;
   onPasswordUpdated: () => void;
   onSessionUpdated: (session: AuthSessionSnapshot) => void;
@@ -64,6 +75,7 @@ function renderPage({
   authErrorMessage,
   isLoggingIn,
   onLogin,
+  onDemo,
   onPasswordResetRequest,
   onPasswordUpdated,
   onSessionUpdated,
@@ -71,6 +83,10 @@ function renderPage({
   session,
   sessionState,
 }: RenderPageParams) {
+  if (sessionState === 'demo' && isAuthPath(pathname)) {
+    return null;
+  }
+
   if (
     (sessionState === 'loading' || sessionState === 'restoring') &&
     pathname !== '/login'
@@ -91,7 +107,12 @@ function renderPage({
       return (
         <LoginPage
           errorMessage={authErrorMessage}
-          isBusy={isLoggingIn || sessionState === 'loading'}
+          isBusy={
+            isLoggingIn ||
+            sessionState === 'loading' ||
+            sessionState === 'restoring'
+          }
+          onDemo={onDemo}
           onPasswordResetRequest={onPasswordResetRequest}
           onSubmit={onLogin}
         />
@@ -197,13 +218,21 @@ function renderPage({
       );
     case '/agent/incidents/new':
       return session ? (
-        <AgentPage section="INCIDENT_CREATE" session={session} />
+        <AgentPage
+          key={route.path}
+          section="INCIDENT_CREATE"
+          session={session}
+        />
       ) : (
         <NotFoundPage />
       );
     case '/agent/requests/new':
       return session ? (
-        <AgentPage section="REQUEST_CREATE" session={session} />
+        <AgentPage
+          key={route.path}
+          section="REQUEST_CREATE"
+          session={session}
+        />
       ) : (
         <NotFoundPage />
       );
@@ -281,7 +310,12 @@ function renderPage({
       return (
         <LoginPage
           errorMessage={authErrorMessage}
-          isBusy={isLoggingIn || sessionState === 'loading'}
+          isBusy={
+            isLoggingIn ||
+            sessionState === 'loading' ||
+            sessionState === 'restoring'
+          }
+          onDemo={onDemo}
           onPasswordResetRequest={onPasswordResetRequest}
           onSubmit={onLogin}
         />
@@ -397,6 +431,7 @@ export function App() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [session, setSession] = useState<AuthSessionSnapshot | null>(null);
   const [sessionState, setSessionState] = useState<SessionState>('loading');
+  const isDemo = sessionState === 'demo';
   const [lastWorkspacePath, setLastWorkspacePath] =
     useState<RoutePath>('/reports');
   const isAccountModalRoute = accountModalPaths.has(pathname);
@@ -416,6 +451,15 @@ export function App() {
           redirectToLoginAfterSignupConfirmation(signupConfirmation.email);
         }
 
+        return;
+      }
+
+      const demoSession = restoreDemo();
+      if (demoSession) {
+        if (!cancelled) {
+          setSession(demoSession);
+          setSessionState('demo');
+        }
         return;
       }
 
@@ -621,18 +665,40 @@ export function App() {
   }
 
   function handleSessionUpdated(nextSession: AuthSessionSnapshot): void {
+    if (isDemo) {
+      setSession(nextSession);
+      return;
+    }
+
     storeAuthSession(nextSession);
     setSession(nextSession);
     setSessionState('authenticated');
   }
 
   function handleLogout(): void {
-    clearStoredAuthSession();
+    if (isDemo) {
+      stopDemo();
+    } else {
+      clearStoredAuthSession();
+    }
     setAuthErrorMessage(null);
     setSession(null);
     setSessionState('anonymous');
     navigateTo('/login');
   }
+
+  function handleDemo(): void {
+    setAuthErrorMessage(null);
+    setSession(startDemo());
+    setSessionState('demo');
+    navigateTo('/agent/tickets');
+  }
+
+  useEffect(() => {
+    if (isDemo && isAuthPath(pathname)) {
+      navigateTo('/agent/tickets');
+    }
+  }, [isDemo, pathname]);
 
   const workspaceFallbackPath = session ? getHomeRoute(session) : '/reports';
   const safeLastWorkspacePath =
@@ -662,14 +728,27 @@ export function App() {
 
   return (
     <AppShell
-      isAuthenticated={sessionState === 'authenticated'}
+      isAuthenticated={sessionState === 'authenticated' || isDemo}
       onLogout={handleLogout}
       pathname={backgroundPath}
       session={session}
     >
+      {isDemo && (
+        <div className="demo-banner">
+          <span>Mode démo · Données fictives, modifications temporaires</span>
+          <button
+            className="secondary-button"
+            onClick={handleLogout}
+            type="button"
+          >
+            Quitter la démo
+          </button>
+        </div>
+      )}
       {renderPage({
         authErrorMessage,
         isLoggingIn,
+        onDemo: handleDemo,
         onLogin: handleLogin,
         onPasswordResetRequest: handlePasswordResetRequest,
         onPasswordUpdated: handlePasswordUpdated,
@@ -685,6 +764,10 @@ export function App() {
       ) : null}
     </AppShell>
   );
+}
+
+function isAuthPath(pathname: string): boolean {
+  return ['/login', '/register', '/auth/reset-password'].includes(pathname);
 }
 
 function mapLoginErrorMessage(error: unknown): string {

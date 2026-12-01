@@ -283,7 +283,9 @@ export function ReportsPage({ session }: ReportsPageProps) {
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [filters, setFilters] = useState<ReportsFilterState>(INITIAL_FILTERS);
+  const [filters, setFilters] = useState<ReportsFilterState>(() =>
+    applyPeriodPreset(INITIAL_FILTERS),
+  );
 
   const [defaultTicketSort, setDefaultTicketSort] =
     useState<PersonalTicketSort>(() =>
@@ -358,7 +360,10 @@ export function ReportsPage({ session }: ReportsPageProps) {
   );
 
   const loadReports = useCallback(
-    async (nextFilters: ReportsFilterState): Promise<void> => {
+    async (
+      nextFilters: ReportsFilterState,
+      signal: AbortSignal,
+    ): Promise<void> => {
       setIsLoading(true);
 
       setErrorMessage(null);
@@ -377,6 +382,8 @@ export function ReportsPage({ session }: ReportsPageProps) {
 
               fetchUserDirectory(session.accessToken),
             ]);
+
+          if (signal.aborted) return;
 
           setOverview(null);
 
@@ -416,6 +423,8 @@ export function ReportsPage({ session }: ReportsPageProps) {
           fetchUserDirectory(session.accessToken),
         ]);
 
+        if (signal.aborted) return;
+
         setOverview(nextOverview);
 
         setPersonalTickets(nextPersonalTickets);
@@ -426,13 +435,15 @@ export function ReportsPage({ session }: ReportsPageProps) {
 
         setUsers(nextUsers);
       } catch (error) {
+        if (signal.aborted) return;
+
         setErrorMessage(
           error instanceof Error
             ? error.message
             : 'Erreur inconnue lors du chargement du tableau de bord',
         );
       } finally {
-        setIsLoading(false);
+        if (!signal.aborted) setIsLoading(false);
       }
     },
 
@@ -440,11 +451,9 @@ export function ReportsPage({ session }: ReportsPageProps) {
   );
 
   useEffect(() => {
-    setFilters((currentFilters) => applyPeriodPreset(currentFilters));
-  }, []);
-
-  useEffect(() => {
-    void loadReports(effectiveDashboardFilters);
+    const controller = new AbortController();
+    void loadReports(effectiveDashboardFilters, controller.signal);
+    return () => controller.abort();
   }, [effectiveDashboardFilters, loadReports]);
 
   useEffect(() => {
@@ -1388,7 +1397,17 @@ export function ReportsPage({ session }: ReportsPageProps) {
             <p className="referentials-error">{errorMessage}</p>
           ) : null}
 
-          <section className="reports-dashboard">
+          {isLoading && !overview ? (
+            <p className="personal-panel-empty" role="status">
+              Chargement des statistiques…
+            </p>
+          ) : null}
+
+          <section
+            aria-busy={isLoading}
+            className="reports-dashboard"
+            style={isLoading && !overview ? { display: 'none' } : undefined}
+          >
             <div className="reports-dashboard-kpis">
               <DashboardKpiCard
                 label="Tickets total"
