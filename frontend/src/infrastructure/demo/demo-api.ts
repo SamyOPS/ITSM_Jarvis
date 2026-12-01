@@ -12,6 +12,7 @@ import type {
 } from '../api/notifications-api';
 import { getFrontendRuntimeConfig } from '../config/env';
 import { demoReport } from './demo-report';
+import { demoTicketExamples } from './demo-ticket-examples';
 
 export const demoAccessToken = 'local-demo-session';
 const agentId = 'demo-agent';
@@ -59,8 +60,24 @@ const catalog: ReferentialCatalogSnapshot = {
     { id: 'it', name: 'Informatique', parentId: null },
     { id: 'network', name: 'Réseau et accès', parentId: 'it' },
     { id: 'hardware', name: 'Matériel', parentId: 'it' },
+    { id: 'printing', name: 'Impression et numérisation', parentId: 'it' },
+    { id: 'telephony', name: 'Téléphonie', parentId: 'it' },
+    { id: 'apps', name: 'Applications et communication', parentId: null },
+    { id: 'software', name: 'Logiciels et licences', parentId: 'apps' },
+    { id: 'messaging', name: 'Messagerie', parentId: 'apps' },
+    { id: 'business-apps', name: 'Applications métier', parentId: 'apps' },
+    { id: 'collaboration', name: 'Collaboration et visio', parentId: 'apps' },
+    { id: 'identity', name: 'Accès et sécurité', parentId: null },
+    { id: 'accounts', name: 'Comptes et habilitations', parentId: 'identity' },
+    { id: 'security', name: 'Cybersécurité', parentId: 'identity' },
+    { id: 'backup', name: 'Sauvegarde et restauration', parentId: 'identity' },
+    { id: 'onboarding', name: 'Arrivées et départs', parentId: 'identity' },
   ],
-  channels: [{ id: 'portal', name: 'Portail' }],
+  channels: [
+    { id: 'portal', name: 'PORTAL' },
+    { id: 'email', name: 'EMAIL' },
+    { id: 'phone', name: 'PHONE' },
+  ],
   cis: [
     demoEquipment({
       id: 'demo-laptop',
@@ -231,121 +248,29 @@ function priorityName(id: string) {
 }
 
 function createDemoData() {
-  const examples: [
-    type: 'INCIDENT' | 'REQUEST',
-    title: string,
-    status: string,
-    priorityId: string,
-    daysAgo: number,
-    ciId: string | null,
-  ][] = [
-    [
-      'INCIDENT',
-      'Connexion VPN impossible',
-      'IN_PROGRESS',
-      'p2',
-      0,
-      'demo-laptop',
-    ],
-    [
-      'REQUEST',
-      'Installer un écran supplémentaire',
-      'OPEN',
-      'p3',
-      0,
-      'demo-monitor',
-    ],
-    [
-      'INCIDENT',
-      'Impression bloquée à l’accueil',
-      'IN_PROGRESS',
-      'p2',
-      1,
-      'demo-printer',
-    ],
-    [
-      'REQUEST',
-      'Activer un accès au dossier partagé',
-      'PENDING',
-      'p3',
-      2,
-      null,
-    ],
-    [
-      'INCIDENT',
-      'Coupure réseau en salle de réunion',
-      'RESOLVED',
-      'p1',
-      3,
-      'demo-switch',
-    ],
-    [
-      'REQUEST',
-      'Préparer le poste du nouvel arrivant',
-      'IN_PROGRESS',
-      'p3',
-      4,
-      'demo-spare',
-    ],
-    [
-      'INCIDENT',
-      'Écran noir après la mise en veille',
-      'CLOSED',
-      'p2',
-      5,
-      'demo-monitor',
-    ],
-    ['REQUEST', 'Installer un lecteur PDF', 'RESOLVED', 'p4', 6, 'demo-laptop'],
-    [
-      'INCIDENT',
-      'Déconnexions Wi-Fi intermittentes',
-      'OPEN',
-      'p2',
-      7,
-      'demo-switch',
-    ],
-    ['REQUEST', 'Renouveler un accès VPN', 'CLOSED', 'p3', 9, null],
-    [
-      'INCIDENT',
-      'Poste lent au démarrage',
-      'RESOLVED',
-      'p3',
-      12,
-      'demo-laptop',
-    ],
-    [
-      'REQUEST',
-      'Configurer une imprimante partagée',
-      'CLOSED',
-      'p4',
-      16,
-      'demo-printer',
-    ],
-  ];
-  const tickets = examples.map(
-    ([type, title, status, priorityId, daysAgo, ciId], index) => {
+  const tickets = demoTicketExamples.map(
+    ([type, title, status, priorityId, daysAgo, categoryId, ciId], index) => {
       const createdAt = new Date();
       createdAt.setDate(createdAt.getDate() - daysAgo);
       return createTicket(index + 1, type, {
         title,
         status,
         priorityId,
-        ciId,
+        ciId: ciId ?? null,
+        channelId: catalog.channels[index % catalog.channels.length].id,
         assignedToUserId: agentId,
         assignmentGroupId: groupId,
-        categoryId:
-          ciId && ciId !== 'demo-switch' && !title.includes('VPN')
-            ? 'hardware'
-            : 'network',
+        categoryId,
         createdAt: createdAt.toISOString(),
         description:
           type === 'INCIDENT'
-            ? `Le service support a reçu ce signalement : ${title.toLowerCase()}.`
-            : `Alex Martin demande au support de ${title.toLowerCase()}.`,
+            ? `Signalement reçu par le support : ${title}.`
+            : `Demande transmise au support : ${title}.`,
         requestedForUserId: 'demo-requester',
       });
     },
   );
+
   const articles: KnowledgeArticle[] = [
     {
       id: 'demo-vpn',
