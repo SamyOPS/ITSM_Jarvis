@@ -42,7 +42,7 @@ it('opens and resets the agent demo without sending network requests', async () 
     await act(async () => button('Essayer la démo sans compte').click());
 
     expect(window.location.pathname).toBe('/agent/tickets');
-    expect(container.textContent).toContain('Connexion VPN impossible');
+    expect(container.textContent).toMatch(/32\s*tickets/);
     expect(readStoredAuthSession()).toBeNull();
     await act(async () => button('Nouveau ticket').click());
     await act(async () => button("Creer un ticket d'incident").click());
@@ -97,18 +97,30 @@ it('opens and resets the agent demo without sending network requests', async () 
       assignedToUserId: 'demo-agent',
     });
     expect(report.totals).toMatchObject({
-      total: 12,
-      incidents: 6,
-      requests: 6,
+      total: 32,
+      incidents: 16,
+      requests: 16,
     });
 
     await act(async () => button('Quitter la démo').click());
 
     expect(window.location.pathname).toBe('/login');
     await act(async () => button('Essayer la démo sans compte').click());
+    const seedTickets = await searchTickets(demoAccessToken, {
+      includeClosed: true,
+    });
+    expect(seedTickets).toHaveLength(32);
+    expect(new Set(seedTickets.map((ticket) => ticket.categoryId)).size).toBe(
+      12,
+    );
+    expect(new Set(seedTickets.map((ticket) => ticket.channelId)).size).toBe(3);
     await expect(
-      searchTickets(demoAccessToken, { includeClosed: true }),
-    ).resolves.toHaveLength(12);
+      searchTickets(demoAccessToken, { categoryId: 'security' }),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        title: 'Courriel de phishing signalé par la comptabilité',
+      }),
+    ]);
     expect(fetch).not.toHaveBeenCalled();
   } finally {
     const exit = [...container.querySelectorAll('button')].find(
